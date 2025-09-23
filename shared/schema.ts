@@ -76,6 +76,31 @@ export const transportation = pgTable("transportation", {
   added: integer("added").default(0),
 });
 
+export const tripCities = pgTable("trip_cities", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  tripId: varchar("trip_id").references(() => trips.id).notNull(),
+  name: text("name").notNull(),
+  country: text("country"),
+  orderIndex: integer("order_index").notNull(),
+  arrivalDate: text("arrival_date"),
+  departureDate: text("departure_date"),
+});
+
+export const cityRoutes = pgTable("city_routes", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  tripId: varchar("trip_id").references(() => trips.id).notNull(),
+  fromCityId: varchar("from_city_id").references(() => tripCities.id).notNull(),
+  toCityId: varchar("to_city_id").references(() => tripCities.id).notNull(),
+  transportMode: text("transport_mode").notNull(), // flight, train, bus, car
+  provider: text("provider"), // airline, train company, etc
+  departureTime: text("departure_time"),
+  arrivalTime: text("arrival_time"),
+  duration: text("duration"),
+  price: decimal("price", { precision: 10, scale: 2 }).notNull(),
+  isRoundTrip: integer("is_round_trip").default(0),
+  selected: integer("selected").default(0),
+});
+
 export const insertTripSchema = createInsertSchema(trips).omit({
   id: true,
   createdAt: true,
@@ -102,6 +127,14 @@ export const insertTransportationSchema = createInsertSchema(transportation).omi
   id: true,
 });
 
+export const insertTripCitySchema = createInsertSchema(tripCities).omit({
+  id: true,
+});
+
+export const insertCityRouteSchema = createInsertSchema(cityRoutes).omit({
+  id: true,
+});
+
 export type Trip = typeof trips.$inferSelect;
 export type InsertTrip = z.infer<typeof insertTripSchema>;
 export type Expense = typeof expenses.$inferSelect;
@@ -114,6 +147,10 @@ export type Activity = typeof activities.$inferSelect;
 export type InsertActivity = z.infer<typeof insertActivitySchema>;
 export type Transportation = typeof transportation.$inferSelect;
 export type InsertTransportation = z.infer<typeof insertTransportationSchema>;
+export type TripCity = typeof tripCities.$inferSelect;
+export type InsertTripCity = z.infer<typeof insertTripCitySchema>;
+export type CityRoute = typeof cityRoutes.$inferSelect;
+export type InsertCityRoute = z.infer<typeof insertCityRouteSchema>;
 
 export const tripCollaborators = pgTable("trip_collaborators", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),

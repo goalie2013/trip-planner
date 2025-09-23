@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import ExpenseForm from "@/components/expense-form";
+import CitiesManagement from "@/components/cities-management";
 import type { Expense } from "@shared/schema";
 
 interface BudgetTrackerProps {
@@ -72,6 +73,8 @@ export default function BudgetTracker({ tripId }: BudgetTrackerProps) {
           </div>
         </CardContent>
       </Card>
+
+      <CitiesManagement tripId={tripId} />
 
       <ExpenseForm tripId={tripId} />
     </div>

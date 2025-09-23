@@ -5,6 +5,8 @@ import {
   type Accommodation, type InsertAccommodation,
   type Activity, type InsertActivity,
   type Transportation, type InsertTransportation,
+  type TripCity, type InsertTripCity,
+  type CityRoute, type InsertCityRoute,
   type TripCollaborator, type InsertTripCollaborator,
   type TripShare, type InsertTripShare
 } from "@shared/schema";
@@ -45,6 +47,19 @@ export interface IStorage {
   createTransportation(transportation: InsertTransportation): Promise<Transportation>;
   toggleTransportation(id: string): Promise<Transportation | undefined>;
   
+  // Cities
+  getTripCities(tripId: string): Promise<TripCity[]>;
+  createTripCity(city: InsertTripCity): Promise<TripCity>;
+  updateTripCity(id: string, update: Partial<InsertTripCity>): Promise<TripCity | undefined>;
+  deleteTripCity(id: string): Promise<boolean>;
+  reorderTripCities(tripId: string, cityIds: string[]): Promise<boolean>;
+  
+  // City Routes
+  getCityRoutes(tripId: string): Promise<CityRoute[]>;
+  createCityRoute(route: InsertCityRoute): Promise<CityRoute>;
+  toggleCityRoute(id: string): Promise<CityRoute | undefined>;
+  deleteCityRoute(id: string): Promise<boolean>;
+  
   // Collaborators
   getTripCollaborators(tripId: string): Promise<TripCollaborator[]>;
   createTripCollaborator(collaborator: InsertTripCollaborator): Promise<TripCollaborator>;
@@ -64,6 +79,8 @@ export class MemStorage implements IStorage {
   private accommodations: Map<string, Accommodation> = new Map();
   private activities: Map<string, Activity> = new Map();
   private transportation: Map<string, Transportation> = new Map();
+  private tripCities: Map<string, TripCity> = new Map();
+  private cityRoutes: Map<string, CityRoute> = new Map();
   private tripCollaborators: Map<string, TripCollaborator> = new Map();
   private tripShares: Map<string, TripShare> = new Map();
 
@@ -331,6 +348,7 @@ export class MemStorage implements IStorage {
       ...insertExpense, 
       id, 
       type: insertExpense.type || "manual",
+      metadata: insertExpense.metadata || null,
       createdAt: new Date()
     };
     this.expenses.set(id, expense);
@@ -571,6 +589,162 @@ export class MemStorage implements IStorage {
     return transportation;
   }
 
+  // City methods
+  async getTripCities(tripId: string): Promise<TripCity[]> {
+    return Array.from(this.tripCities.values())
+      .filter(city => city.tripId === tripId)
+      .sort((a, b) => a.orderIndex - b.orderIndex);
+  }
+
+  async createTripCity(insertCity: InsertTripCity): Promise<TripCity> {
+    const id = randomUUID();
+    const city: TripCity = {
+      ...insertCity,
+      id,
+      country: insertCity.country || null,
+      arrivalDate: insertCity.arrivalDate || null,
+      departureDate: insertCity.departureDate || null,
+    };
+    this.tripCities.set(id, city);
+    return city;
+  }
+
+  async updateTripCity(id: string, update: Partial<InsertTripCity>): Promise<TripCity | undefined> {
+    const city = this.tripCities.get(id);
+    if (!city) return undefined;
+    
+    const updatedCity = { ...city, ...update };
+    this.tripCities.set(id, updatedCity);
+    return updatedCity;
+  }
+
+  async deleteTripCity(id: string): Promise<boolean> {
+    // Also delete all routes involving this city
+    const routesToDelete = Array.from(this.cityRoutes.values())
+      .filter(route => route.fromCityId === id || route.toCityId === id);
+    
+    for (const route of routesToDelete) {
+      this.cityRoutes.delete(route.id);
+    }
+    
+    return this.tripCities.delete(id);
+  }
+
+  async reorderTripCities(tripId: string, cityIds: string[]): Promise<boolean> {
+    const cities = await this.getTripCities(tripId);
+    
+    for (let i = 0; i < cityIds.length; i++) {
+      const cityId = cityIds[i];
+      const city = this.tripCities.get(cityId);
+      if (city && city.tripId === tripId) {
+        city.orderIndex = i;
+        this.tripCities.set(cityId, city);
+      }
+    }
+    
+    return true;
+  }
+
+  // City Route methods
+  async getCityRoutes(tripId: string): Promise<CityRoute[]> {
+    return Array.from(this.cityRoutes.values()).filter(route => route.tripId === tripId);
+  }
+
+  async createCityRoute(insertRoute: InsertCityRoute): Promise<CityRoute> {
+    const id = randomUUID();
+    const route: CityRoute = {
+      ...insertRoute,
+      id,
+      provider: insertRoute.provider || null,
+      departureTime: insertRoute.departureTime || null,
+      arrivalTime: insertRoute.arrivalTime || null,
+      duration: insertRoute.duration || null,
+      isRoundTrip: insertRoute.isRoundTrip || 0,
+      selected: insertRoute.selected || 0,
+    };
+    this.cityRoutes.set(id, route);
+    
+    // Create expense entry if route is selected
+    if (route.selected === 1) {
+      const expenseId = randomUUID();
+      const expense: Expense = {
+        id: expenseId,
+        tripId: route.tripId,
+        description: `Transportation: ${route.transportMode}`,
+        amount: route.price.toString(),
+        category: "transport",
+        type: "route",
+        metadata: { routeId: route.id },
+        createdAt: new Date().toISOString() as any,
+      };
+      this.expenses.set(expenseId, expense);
+    }
+    
+    return route;
+  }
+
+  async toggleCityRoute(id: string): Promise<CityRoute | undefined> {
+    const route = this.cityRoutes.get(id);
+    if (!route) return undefined;
+    
+    route.selected = route.selected === 1 ? 0 : 1;
+    
+    // Handle expense creation/removal
+    if (route.selected === 1) {
+      // Create expense
+      const expenseId = randomUUID();
+      const expense: Expense = {
+        id: expenseId,
+        tripId: route.tripId,
+        description: `Transportation: ${route.transportMode}`,
+        amount: route.price.toString(),
+        category: "transport",
+        type: "route",
+        metadata: { routeId: route.id },
+        createdAt: new Date().toISOString() as any,
+      };
+      this.expenses.set(expenseId, expense);
+    } else {
+      // Remove related expenses
+      const expensesToDelete = Array.from(this.expenses.values())
+        .filter(expense => 
+          expense.type === "route" && 
+          expense.metadata && 
+          typeof expense.metadata === 'object' && 
+          'routeId' in expense.metadata && 
+          expense.metadata.routeId === route.id
+        );
+      
+      for (const expense of expensesToDelete) {
+        this.expenses.delete(expense.id);
+      }
+    }
+    
+    this.cityRoutes.set(id, route);
+    return route;
+  }
+
+  async deleteCityRoute(id: string): Promise<boolean> {
+    const route = this.cityRoutes.get(id);
+    if (!route) return false;
+    
+    // Remove related expenses
+    const expensesToDelete = Array.from(this.expenses.values())
+      .filter(expense => 
+        expense.type === "route" && 
+        expense.metadata && 
+        typeof expense.metadata === 'object' && 
+        'routeId' in expense.metadata && 
+        expense.metadata.routeId === route.id
+      );
+    
+    for (const expense of expensesToDelete) {
+      this.expenses.delete(expense.id);
+    }
+    
+    return this.cityRoutes.delete(id);
+  }
+
   // Collaborator methods
   async getTripCollaborators(tripId: string): Promise<TripCollaborator[]> {
     return Array.from(this.tripCollaborators.values()).filter(collab => collab.tripId === tripId);
@@ -581,6 +755,8 @@ export class MemStorage implements IStorage {
     const collaborator: TripCollaborator = {
       ...insertCollaborator,
       id,
+      role: insertCollaborator.role || "viewer",
+      inviteStatus: insertCollaborator.inviteStatus || "pending",
       invitedAt: new Date().toISOString() as any,
       joinedAt: null
     };
@@ -613,6 +789,7 @@ export class MemStorage implements IStorage {
       ...insertShare,
       id,
       shareToken,
+      permissions: insertShare.permissions || "view",
       createdAt: new Date().toISOString() as any,
       expiresAt: insertShare.expiresAt || null,
       isActive: 1

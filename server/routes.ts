@@ -1,7 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertTripSchema, insertExpenseSchema, insertFlightSchema, insertAccommodationSchema, insertActivitySchema, insertTransportationSchema, insertTripCollaboratorSchema, insertTripShareSchema } from "@shared/schema";
+import { insertTripSchema, insertExpenseSchema, insertFlightSchema, insertAccommodationSchema, insertActivitySchema, insertTransportationSchema, insertTripCitySchema, insertCityRouteSchema, insertTripCollaboratorSchema, insertTripShareSchema } from "@shared/schema";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Trip routes
@@ -201,6 +201,106 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(201).json(transportation);
     } catch (error) {
       res.status(400).json({ message: "Invalid transportation data" });
+    }
+  });
+
+  // Cities routes
+  app.get("/api/trips/:tripId/cities", async (req, res) => {
+    try {
+      const cities = await storage.getTripCities(req.params.tripId);
+      res.json(cities);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch cities" });
+    }
+  });
+
+  app.post("/api/trips/:tripId/cities", async (req, res) => {
+    try {
+      const cityData = { ...req.body, tripId: req.params.tripId };
+      const validatedData = insertTripCitySchema.parse(cityData);
+      const city = await storage.createTripCity(validatedData);
+      res.status(201).json(city);
+    } catch (error) {
+      res.status(400).json({ message: "Invalid city data" });
+    }
+  });
+
+  app.patch("/api/cities/:id", async (req, res) => {
+    try {
+      const city = await storage.updateTripCity(req.params.id, req.body);
+      if (!city) {
+        return res.status(404).json({ message: "City not found" });
+      }
+      res.json(city);
+    } catch (error) {
+      res.status(400).json({ message: "Invalid city data" });
+    }
+  });
+
+  app.delete("/api/cities/:id", async (req, res) => {
+    try {
+      const deleted = await storage.deleteTripCity(req.params.id);
+      if (!deleted) {
+        return res.status(404).json({ message: "City not found" });
+      }
+      res.status(204).send();
+    } catch (error) {
+      res.status(500).json({ message: "Failed to delete city" });
+    }
+  });
+
+  app.post("/api/trips/:tripId/cities/reorder", async (req, res) => {
+    try {
+      const { cityIds } = req.body;
+      await storage.reorderTripCities(req.params.tripId, cityIds);
+      res.status(200).json({ message: "Cities reordered successfully" });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to reorder cities" });
+    }
+  });
+
+  // City Routes
+  app.get("/api/trips/:tripId/routes", async (req, res) => {
+    try {
+      const routes = await storage.getCityRoutes(req.params.tripId);
+      res.json(routes);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch routes" });
+    }
+  });
+
+  app.post("/api/trips/:tripId/routes", async (req, res) => {
+    try {
+      const routeData = { ...req.body, tripId: req.params.tripId };
+      const validatedData = insertCityRouteSchema.parse(routeData);
+      const route = await storage.createCityRoute(validatedData);
+      res.status(201).json(route);
+    } catch (error) {
+      res.status(400).json({ message: "Invalid route data" });
+    }
+  });
+
+  app.post("/api/routes/:id/toggle", async (req, res) => {
+    try {
+      const route = await storage.toggleCityRoute(req.params.id);
+      if (!route) {
+        return res.status(404).json({ message: "Route not found" });
+      }
+      res.json(route);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to toggle route" });
+    }
+  });
+
+  app.delete("/api/routes/:id", async (req, res) => {
+    try {
+      const deleted = await storage.deleteCityRoute(req.params.id);
+      if (!deleted) {
+        return res.status(404).json({ message: "Route not found" });
+      }
+      res.status(204).send();
+    } catch (error) {
+      res.status(500).json({ message: "Failed to delete route" });
     }
   });
 

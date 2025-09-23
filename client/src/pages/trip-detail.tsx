@@ -7,7 +7,7 @@ import CurrencyConverter from "@/components/currency-converter";
 import TripSharing from "@/components/trip-sharing";
 import FlightSearch from "@/components/flight-search";
 import AccommodationSearch from "@/components/accommodation-search";
-import TransportationOptions from "@/components/transportation-options";
+import CityRoutes from "@/components/city-routes";
 import Attractions from "@/components/attractions";
 import ItineraryTimeline from "@/components/itinerary-timeline";
 import type { Trip } from "@shared/schema";
@@ -98,9 +98,9 @@ export default function TripDetail() {
 
           {/* Main Content Area */}
           <div className="lg:col-span-2 space-y-6">
+            <CityRoutes tripId={trip.id} />
             <FlightSearch tripId={trip.id} />
             <AccommodationSearch tripId={trip.id} />
-            <TransportationOptions tripId={trip.id} />
             <Attractions tripId={trip.id} />
             <TripSharing tripId={trip.id} />
           </div>
