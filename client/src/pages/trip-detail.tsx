@@ -2,6 +2,9 @@ import { useParams } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import TripHeader from "@/components/trip-header";
 import BudgetTracker from "@/components/budget-tracker";
+import BudgetOptimizer from "@/components/budget-optimizer";
+import CurrencyConverter from "@/components/currency-converter";
+import TripSharing from "@/components/trip-sharing";
 import FlightSearch from "@/components/flight-search";
 import AccommodationSearch from "@/components/accommodation-search";
 import TransportationOptions from "@/components/transportation-options";
@@ -87,8 +90,10 @@ export default function TripDetail() {
         
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           {/* Left Sidebar - Budget Tracker */}
-          <div className="lg:col-span-1">
+          <div className="lg:col-span-1 space-y-6">
             <BudgetTracker tripId={trip.id} />
+            <BudgetOptimizer tripId={trip.id} />
+            <CurrencyConverter tripId={trip.id} />
           </div>
 
           {/* Main Content Area */}
@@ -97,6 +102,7 @@ export default function TripDetail() {
             <AccommodationSearch tripId={trip.id} />
             <TransportationOptions tripId={trip.id} />
             <Attractions tripId={trip.id} />
+            <TripSharing tripId={trip.id} />
           </div>
         </div>
 

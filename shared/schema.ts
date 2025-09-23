@@ -114,3 +114,40 @@ export type Activity = typeof activities.$inferSelect;
 export type InsertActivity = z.infer<typeof insertActivitySchema>;
 export type Transportation = typeof transportation.$inferSelect;
 export type InsertTransportation = z.infer<typeof insertTransportationSchema>;
+
+export const tripCollaborators = pgTable("trip_collaborators", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  tripId: varchar("trip_id").references(() => trips.id).notNull(),
+  email: text("email").notNull(),
+  name: text("name").notNull(),
+  role: text("role").notNull().default("viewer"), // owner, editor, viewer
+  inviteStatus: text("invite_status").notNull().default("pending"), // pending, accepted, declined
+  invitedAt: timestamp("invited_at").defaultNow(),
+  joinedAt: timestamp("joined_at"),
+});
+
+export const tripShares = pgTable("trip_shares", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  tripId: varchar("trip_id").references(() => trips.id).notNull(),
+  shareToken: text("share_token").notNull().unique(),
+  permissions: text("permissions").notNull().default("view"), // view, edit
+  expiresAt: timestamp("expires_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+  isActive: integer("is_active").default(1),
+});
+
+export const insertTripCollaboratorSchema = createInsertSchema(tripCollaborators).omit({
+  id: true,
+  invitedAt: true,
+  joinedAt: true,
+});
+
+export const insertTripShareSchema = createInsertSchema(tripShares).omit({
+  id: true,
+  createdAt: true,
+});
+
+export type TripCollaborator = typeof tripCollaborators.$inferSelect;
+export type InsertTripCollaborator = z.infer<typeof insertTripCollaboratorSchema>;
+export type TripShare = typeof tripShares.$inferSelect;
+export type InsertTripShare = z.infer<typeof insertTripShareSchema>;

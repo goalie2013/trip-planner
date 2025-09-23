@@ -1,7 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertTripSchema, insertExpenseSchema, insertFlightSchema, insertAccommodationSchema, insertActivitySchema, insertTransportationSchema } from "@shared/schema";
+import { insertTripSchema, insertExpenseSchema, insertFlightSchema, insertAccommodationSchema, insertActivitySchema, insertTransportationSchema, insertTripCollaboratorSchema, insertTripShareSchema } from "@shared/schema";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Trip routes
@@ -201,6 +201,90 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(201).json(transportation);
     } catch (error) {
       res.status(400).json({ message: "Invalid transportation data" });
+    }
+  });
+
+  // Collaborator routes
+  app.get("/api/trips/:tripId/collaborators", async (req, res) => {
+    try {
+      const collaborators = await storage.getTripCollaborators(req.params.tripId);
+      res.json(collaborators);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch collaborators" });
+    }
+  });
+
+  app.post("/api/trips/:tripId/collaborators", async (req, res) => {
+    try {
+      const collaboratorData = { ...req.body, tripId: req.params.tripId };
+      const validatedData = insertTripCollaboratorSchema.parse(collaboratorData);
+      const collaborator = await storage.createTripCollaborator(validatedData);
+      res.status(201).json(collaborator);
+    } catch (error) {
+      res.status(400).json({ message: "Invalid collaborator data" });
+    }
+  });
+
+  app.patch("/api/collaborators/:id", async (req, res) => {
+    try {
+      // Allow partial updates with just role field
+      const { role, inviteStatus } = req.body;
+      const updateData: any = {};
+      if (role) updateData.role = role;
+      if (inviteStatus) updateData.inviteStatus = inviteStatus;
+      
+      const collaborator = await storage.updateTripCollaborator(req.params.id, updateData);
+      if (!collaborator) {
+        return res.status(404).json({ message: "Collaborator not found" });
+      }
+      res.json(collaborator);
+    } catch (error) {
+      res.status(400).json({ message: "Invalid collaborator data" });
+    }
+  });
+
+  app.delete("/api/collaborators/:id", async (req, res) => {
+    try {
+      const deleted = await storage.deleteTripCollaborator(req.params.id);
+      if (!deleted) {
+        return res.status(404).json({ message: "Collaborator not found" });
+      }
+      res.status(204).send();
+    } catch (error) {
+      res.status(500).json({ message: "Failed to delete collaborator" });
+    }
+  });
+
+  // Trip Share routes
+  app.get("/api/trips/:tripId/shares", async (req, res) => {
+    try {
+      const shares = await storage.getTripShares(req.params.tripId);
+      res.json(shares);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch shares" });
+    }
+  });
+
+  app.post("/api/trips/:tripId/shares", async (req, res) => {
+    try {
+      const shareData = { ...req.body, tripId: req.params.tripId };
+      const validatedData = insertTripShareSchema.parse(shareData);
+      const share = await storage.createTripShare(validatedData);
+      res.status(201).json(share);
+    } catch (error) {
+      res.status(400).json({ message: "Invalid share data" });
+    }
+  });
+
+  app.delete("/api/shares/:id", async (req, res) => {
+    try {
+      const share = await storage.deactivateTripShare(req.params.id);
+      if (!share) {
+        return res.status(404).json({ message: "Share not found" });
+      }
+      res.status(204).send();
+    } catch (error) {
+      res.status(500).json({ message: "Failed to deactivate share" });
     }
   });
 

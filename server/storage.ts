@@ -4,7 +4,9 @@ import {
   type Flight, type InsertFlight,
   type Accommodation, type InsertAccommodation,
   type Activity, type InsertActivity,
-  type Transportation, type InsertTransportation
+  type Transportation, type InsertTransportation,
+  type TripCollaborator, type InsertTripCollaborator,
+  type TripShare, type InsertTripShare
 } from "@shared/schema";
 import { randomUUID } from "crypto";
 
@@ -42,6 +44,17 @@ export interface IStorage {
   getTransportation(tripId: string): Promise<Transportation[]>;
   createTransportation(transportation: InsertTransportation): Promise<Transportation>;
   toggleTransportation(id: string): Promise<Transportation | undefined>;
+  
+  // Collaborators
+  getTripCollaborators(tripId: string): Promise<TripCollaborator[]>;
+  createTripCollaborator(collaborator: InsertTripCollaborator): Promise<TripCollaborator>;
+  updateTripCollaborator(id: string, update: Partial<InsertTripCollaborator>): Promise<TripCollaborator | undefined>;
+  deleteTripCollaborator(id: string): Promise<boolean>;
+  
+  // Trip Shares
+  getTripShares(tripId: string): Promise<TripShare[]>;
+  createTripShare(share: InsertTripShare): Promise<TripShare>;
+  deactivateTripShare(id: string): Promise<TripShare | undefined>;
 }
 
 export class MemStorage implements IStorage {
@@ -51,6 +64,8 @@ export class MemStorage implements IStorage {
   private accommodations: Map<string, Accommodation> = new Map();
   private activities: Map<string, Activity> = new Map();
   private transportation: Map<string, Transportation> = new Map();
+  private tripCollaborators: Map<string, TripCollaborator> = new Map();
+  private tripShares: Map<string, TripShare> = new Map();
 
   constructor() {
     // Initialize with sample data for Tokyo trip
@@ -554,6 +569,65 @@ export class MemStorage implements IStorage {
     
     this.transportation.set(id, transportation);
     return transportation;
+  }
+
+  // Collaborator methods
+  async getTripCollaborators(tripId: string): Promise<TripCollaborator[]> {
+    return Array.from(this.tripCollaborators.values()).filter(collab => collab.tripId === tripId);
+  }
+
+  async createTripCollaborator(insertCollaborator: InsertTripCollaborator): Promise<TripCollaborator> {
+    const id = randomUUID();
+    const collaborator: TripCollaborator = {
+      ...insertCollaborator,
+      id,
+      invitedAt: new Date().toISOString() as any,
+      joinedAt: null
+    };
+    this.tripCollaborators.set(id, collaborator);
+    return collaborator;
+  }
+
+  async updateTripCollaborator(id: string, update: Partial<InsertTripCollaborator>): Promise<TripCollaborator | undefined> {
+    const collaborator = this.tripCollaborators.get(id);
+    if (!collaborator) return undefined;
+    
+    const updatedCollaborator = { ...collaborator, ...update };
+    this.tripCollaborators.set(id, updatedCollaborator);
+    return updatedCollaborator;
+  }
+
+  async deleteTripCollaborator(id: string): Promise<boolean> {
+    return this.tripCollaborators.delete(id);
+  }
+
+  // Trip Share methods
+  async getTripShares(tripId: string): Promise<TripShare[]> {
+    return Array.from(this.tripShares.values()).filter(share => share.tripId === tripId);
+  }
+
+  async createTripShare(insertShare: InsertTripShare): Promise<TripShare> {
+    const id = randomUUID();
+    const shareToken = randomUUID().replace(/-/g, '');
+    const share: TripShare = {
+      ...insertShare,
+      id,
+      shareToken,
+      createdAt: new Date().toISOString() as any,
+      expiresAt: insertShare.expiresAt || null,
+      isActive: 1
+    };
+    this.tripShares.set(id, share);
+    return share;
+  }
+
+  async deactivateTripShare(id: string): Promise<TripShare | undefined> {
+    const share = this.tripShares.get(id);
+    if (!share) return undefined;
+    
+    share.isActive = 0;
+    this.tripShares.set(id, share);
+    return share;
   }
 }
 
