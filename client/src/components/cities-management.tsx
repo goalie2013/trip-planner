@@ -147,6 +147,19 @@ export default function CitiesManagement({ tripId }: CitiesManagementProps) {
     addCityMutation.mutate(data);
   };
 
+  const handleOpenAddCity = () => {
+    // Reset form with fresh values when dialog opens
+    form.reset({
+      name: "",
+      country: "",
+      arrivalDate: "",
+      departureDate: "",
+      tripId,
+      orderIndex: cities.length,
+    });
+    setIsDialogOpen(true);
+  };
+
   return (
     <Card>
       <CardHeader>
@@ -157,7 +170,7 @@ export default function CitiesManagement({ tripId }: CitiesManagementProps) {
           </div>
           <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
             <DialogTrigger asChild>
-              <Button size="sm" data-testid="add-city-button">
+              <Button size="sm" data-testid="add-city-button" onClick={handleOpenAddCity}>
                 <Plus className="w-4 h-4 mr-2" />
                 Add City
               </Button>

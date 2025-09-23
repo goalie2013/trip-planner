@@ -39,6 +39,7 @@ export default function CityRoutes({ tripId }: CityRoutesProps) {
   const form = useForm<AddRouteFormData>({
     resolver: zodResolver(insertCityRouteSchema),
     defaultValues: {
+      tripId,
       fromCityId: "",
       toCityId: "",
       transportMode: "",
