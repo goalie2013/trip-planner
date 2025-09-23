@@ -357,6 +357,11 @@ export class MemStorage implements IStorage {
     const flight = this.flights.get(id);
     if (!flight) return undefined;
     
+    // Remove existing flight expenses for this trip
+    Array.from(this.expenses.values())
+      .filter(e => e.tripId === flight.tripId && e.category === 'flights')
+      .forEach(e => this.expenses.delete(e.id));
+    
     // Deselect other flights for the same trip
     Array.from(this.flights.values())
       .filter(f => f.tripId === flight.tripId)
@@ -367,6 +372,21 @@ export class MemStorage implements IStorage {
     
     flight.selected = 1;
     this.flights.set(id, flight);
+    
+    // Create expense entry for selected flight
+    const expenseId = randomUUID();
+    const expense: Expense = {
+      id: expenseId,
+      tripId: flight.tripId,
+      description: `${flight.airline} flight ${flight.flightNumber || ''}`,
+      amount: flight.price,
+      category: 'flights',
+      type: 'flight',
+      metadata: null,
+      createdAt: new Date()
+    };
+    this.expenses.set(expenseId, expense);
+    
     return flight;
   }
 
@@ -392,6 +412,11 @@ export class MemStorage implements IStorage {
     const accommodation = this.accommodations.get(id);
     if (!accommodation) return undefined;
     
+    // Remove existing hotel expenses for this trip
+    Array.from(this.expenses.values())
+      .filter(e => e.tripId === accommodation.tripId && e.category === 'hotels')
+      .forEach(e => this.expenses.delete(e.id));
+    
     // Deselect other accommodations for the same trip
     Array.from(this.accommodations.values())
       .filter(a => a.tripId === accommodation.tripId)
@@ -402,6 +427,21 @@ export class MemStorage implements IStorage {
     
     accommodation.selected = 1;
     this.accommodations.set(id, accommodation);
+    
+    // Create expense entry for selected accommodation
+    const expenseId = randomUUID();
+    const expense: Expense = {
+      id: expenseId,
+      tripId: accommodation.tripId,
+      description: `${accommodation.name} accommodation`,
+      amount: accommodation.totalPrice,
+      category: 'hotels',
+      type: 'hotel',
+      metadata: null,
+      createdAt: new Date()
+    };
+    this.expenses.set(expenseId, expense);
+    
     return accommodation;
   }
 
@@ -428,7 +468,35 @@ export class MemStorage implements IStorage {
     const activity = this.activities.get(id);
     if (!activity) return undefined;
     
-    activity.added = activity.added ? 0 : 1;
+    // Find existing expense for this activity
+    const existingExpense = Array.from(this.expenses.values())
+      .find(e => e.tripId === activity.tripId && e.description.includes(activity.name) && e.type === 'activity');
+    
+    if (activity.added) {
+      // Remove activity and its expense
+      activity.added = 0;
+      if (existingExpense) {
+        this.expenses.delete(existingExpense.id);
+      }
+    } else {
+      // Add activity and create expense
+      activity.added = 1;
+      if (!existingExpense) {
+        const expenseId = randomUUID();
+        const expense: Expense = {
+          id: expenseId,
+          tripId: activity.tripId,
+          description: activity.name,
+          amount: activity.price,
+          category: 'activities',
+          type: 'activity',
+          metadata: null,
+          createdAt: new Date()
+        };
+        this.expenses.set(expenseId, expense);
+      }
+    }
+    
     this.activities.set(id, activity);
     return activity;
   }
@@ -455,7 +523,35 @@ export class MemStorage implements IStorage {
     const transportation = this.transportation.get(id);
     if (!transportation) return undefined;
     
-    transportation.added = transportation.added ? 0 : 1;
+    // Find existing expense for this transportation
+    const existingExpense = Array.from(this.expenses.values())
+      .find(e => e.tripId === transportation.tripId && e.description.includes(transportation.name) && e.type === 'transport');
+    
+    if (transportation.added) {
+      // Remove transportation and its expense
+      transportation.added = 0;
+      if (existingExpense) {
+        this.expenses.delete(existingExpense.id);
+      }
+    } else {
+      // Add transportation and create expense
+      transportation.added = 1;
+      if (!existingExpense) {
+        const expenseId = randomUUID();
+        const expense: Expense = {
+          id: expenseId,
+          tripId: transportation.tripId,
+          description: transportation.name,
+          amount: transportation.price,
+          category: 'transport',
+          type: 'transport',
+          metadata: null,
+          createdAt: new Date()
+        };
+        this.expenses.set(expenseId, expense);
+      }
+    }
+    
     this.transportation.set(id, transportation);
     return transportation;
   }
