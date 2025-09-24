@@ -2,18 +2,37 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Search, Plane } from "lucide-react";
+import { Search, Plane, RefreshCw } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
-import type { Flight } from "@shared/schema";
+import type { Flight, Trip } from "@shared/schema";
 
 interface FlightSearchProps {
   tripId: string;
 }
 
 export default function FlightSearch({ tripId }: FlightSearchProps) {
-  const { data: flights = [] } = useQuery<Flight[]>({
-    queryKey: ["/api/trips", tripId, "flights"],
+  // Get trip data to access starting location
+  const { data: trip } = useQuery<Trip>({
+    queryKey: ["/api/trips", tripId],
+  });
+
+  // Include starting location in query key so flights refresh when it changes
+  const { data: flights = [], refetch: refetchFlights, isRefetching } = useQuery<Flight[]>({
+    queryKey: ["/api/trips", tripId, "flights", trip?.startingLocation],
+    queryFn: async () => {
+      const startingLocation = trip?.startingLocation;
+      const url = startingLocation 
+        ? `/api/trips/${tripId}/flights/${encodeURIComponent(startingLocation)}`
+        : `/api/trips/${tripId}/flights`;
+      
+      const response = await fetch(url);
+      if (!response.ok) {
+        throw new Error(`Failed to fetch flights: ${response.statusText}`);
+      }
+      return response.json();
+    },
+    enabled: !!trip, // Only run query when trip data is available
   });
 
   const { toast } = useToast();
@@ -40,6 +59,24 @@ export default function FlightSearch({ tripId }: FlightSearchProps) {
     },
   });
 
+  const handleRefreshFlights = async () => {
+    try {
+      await refetchFlights();
+      toast({
+        title: "Flights refreshed",
+        description: trip?.startingLocation ? 
+          `Updated flight search from ${trip.startingLocation}` : 
+          "Flight search has been refreshed.",
+      });
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to refresh flights. Please try again.",
+        variant: "destructive",
+      });
+    }
+  };
+
   return (
     <Card>
       <CardHeader>
@@ -48,9 +85,19 @@ export default function FlightSearch({ tripId }: FlightSearchProps) {
             <Plane className="w-5 h-5 mr-2" />
             Flights
           </CardTitle>
-          <Button variant="outline" size="sm" data-testid="button-search-flights">
-            <Search className="w-4 h-4 mr-1" />
-            Search Flights
+          <Button 
+            variant="outline" 
+            size="sm" 
+            onClick={handleRefreshFlights}
+            disabled={isRefetching}
+            data-testid="button-search-flights"
+          >
+            {isRefetching ? (
+              <RefreshCw className="w-4 h-4 mr-1 animate-spin" />
+            ) : (
+              <Search className="w-4 h-4 mr-1" />
+            )}
+            {isRefetching ? "Refreshing..." : "Search Flights"}
           </Button>
         </div>
       </CardHeader>
