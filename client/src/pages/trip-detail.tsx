@@ -3,7 +3,6 @@ import { useQuery } from "@tanstack/react-query";
 import TripHeader from "@/components/trip-header";
 import BudgetTracker from "@/components/budget-tracker";
 import BudgetOptimizer from "@/components/budget-optimizer";
-import CurrencyConverter from "@/components/currency-converter";
 import TripSharing from "@/components/trip-sharing";
 import FlightSearch from "@/components/flight-search";
 import AccommodationSearch from "@/components/accommodation-search";
@@ -93,7 +92,6 @@ export default function TripDetail() {
           <div className="lg:col-span-1 space-y-6">
             <BudgetTracker tripId={trip.id} />
             <BudgetOptimizer tripId={trip.id} />
-            <CurrencyConverter tripId={trip.id} />
           </div>
 
           {/* Main Content Area */}

@@ -13,7 +13,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
-import { insertCityRouteSchema, type CityRoute, type TripCity } from "@shared/schema";
+import { insertCityRouteSchema, type CityRoute, type TripCity, type Trip } from "@shared/schema";
 import { z } from "zod";
 
 interface CityRoutesProps {
@@ -25,6 +25,10 @@ type AddRouteFormData = z.infer<typeof insertCityRouteSchema>;
 export default function CityRoutes({ tripId }: CityRoutesProps) {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   
+  const { data: trip } = useQuery<Trip>({
+    queryKey: ["/api/trips", tripId],
+  });
+
   const { data: cities = [] } = useQuery<TripCity[]>({
     queryKey: ["/api/trips", tripId, "cities"],
   });
@@ -32,6 +36,47 @@ export default function CityRoutes({ tripId }: CityRoutesProps) {
   const { data: routes = [] } = useQuery<CityRoute[]>({
     queryKey: ["/api/trips", tripId, "routes"],
   });
+
+  // Sort cities by order for logical flow
+  const sortedCities = [...cities].sort((a, b) => a.orderIndex - b.orderIndex);
+
+  // Generate suggested routes based on trip flow
+  const suggestedRoutes = (() => {
+    if (!trip?.startingLocation || sortedCities.length === 0) return [];
+    
+    const suggestions = [];
+    
+    // Route from starting location to first city
+    if (sortedCities.length > 0) {
+      suggestions.push({
+        from: trip.startingLocation,
+        to: sortedCities[0].name,
+        type: 'start-to-first'
+      });
+    }
+    
+    // Routes between consecutive cities
+    for (let i = 0; i < sortedCities.length - 1; i++) {
+      suggestions.push({
+        from: sortedCities[i].name,
+        to: sortedCities[i + 1].name,
+        type: 'city-to-city',
+        fromId: sortedCities[i].id,
+        toId: sortedCities[i + 1].id
+      });
+    }
+    
+    // Return route from last city to starting location
+    if (sortedCities.length > 0) {
+      suggestions.push({
+        from: sortedCities[sortedCities.length - 1].name,
+        to: trip.startingLocation,
+        type: 'last-to-start'
+      });
+    }
+    
+    return suggestions;
+  })();
 
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -142,13 +187,72 @@ export default function CityRoutes({ tripId }: CityRoutesProps) {
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center justify-between" data-testid="routes-title">
-          <div className="flex items-center">
-            <Route className="w-5 h-5 mr-2" />
-            City-to-City Transportation
-          </div>
+    <div className="space-y-6">
+      {/* Suggested Routes Section */}
+      {suggestedRoutes.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center" data-testid="suggested-routes-title">
+              <Route className="w-5 h-5 mr-2" />
+              Suggested Routes for Your Trip
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-3">
+              {!trip?.startingLocation && (
+                <div className="bg-muted p-3 rounded-lg">
+                  <p className="text-sm text-muted-foreground">
+                    💡 Set your starting location in the trip header above to see suggested routes
+                  </p>
+                </div>
+              )}
+              {trip?.startingLocation && suggestedRoutes.map((suggestion, index) => (
+                <div key={index} className="flex items-center justify-between p-3 bg-muted/50 rounded-lg">
+                  <div className="flex items-center space-x-3">
+                    <div className="flex items-center space-x-2">
+                      <span className="text-sm font-medium">{suggestion.from}</span>
+                      <span className="text-muted-foreground">→</span>
+                      <span className="text-sm font-medium">{suggestion.to}</span>
+                    </div>
+                    <Badge variant="outline" className="text-xs">
+                      {suggestion.type === 'start-to-first' ? 'Start Journey' : 
+                       suggestion.type === 'city-to-city' ? 'City Hop' : 'Return Home'}
+                    </Badge>
+                  </div>
+                  {suggestion.type === 'city-to-city' && suggestion.fromId && suggestion.toId && (
+                    <Button 
+                      size="sm" 
+                      variant="outline"
+                      onClick={() => {
+                        form.reset({
+                          ...form.getValues(),
+                          fromCityId: suggestion.fromId,
+                          toCityId: suggestion.toId,
+                        });
+                        setIsDialogOpen(true);
+                      }}
+                    >
+                      Add Route
+                    </Button>
+                  )}
+                  {suggestion.type !== 'city-to-city' && (
+                    <span className="text-xs text-muted-foreground">Manual booking required</span>
+                  )}
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Existing Routes Section */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center justify-between" data-testid="routes-title">
+            <div className="flex items-center">
+              <Route className="w-5 h-5 mr-2" />
+              Your Transportation Routes
+            </div>
           <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
             <DialogTrigger asChild>
               <Button size="sm" data-testid="add-route-button">
@@ -443,6 +547,7 @@ export default function CityRoutes({ tripId }: CityRoutesProps) {
           </div>
         )}
       </CardContent>
-    </Card>
+      </Card>
+    </div>
   );
 }

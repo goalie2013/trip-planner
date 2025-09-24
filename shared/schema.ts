@@ -7,6 +7,7 @@ export const trips = pgTable("trips", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   name: text("name").notNull(),
   destination: text("destination").notNull(),
+  startingLocation: text("starting_location"), // Where the trip begins from
   startDate: text("start_date").notNull(),
   endDate: text("end_date").notNull(),
   travelers: integer("travelers").notNull().default(1),
