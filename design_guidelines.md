@@ -2,9 +2,9 @@
 
 ## Design Approach
 
-**Selected System:** Linear + Notion Hybrid
-- **Rationale:** Linear's minimalist data presentation + Notion's drag-and-drop organizational patterns create the perfect foundation for a professional trip management dashboard
-- **Key Principles:** Information clarity, intuitive organization, frictionless rearrangement
+**Selected System:** Modern Glassmorphism + Vibrant Data Visualization
+- **Rationale:** Combining contemporary glassmorphism with vibrant gradients and smooth animations creates an engaging, premium travel dashboard experience
+- **Key Principles:** Visual depth, delightful interactions, information clarity with personality, modern aesthetics
 
 ## Core Design Elements
 
