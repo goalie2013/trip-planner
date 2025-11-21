@@ -1,14 +1,79 @@
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "wouter";
-import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Plus, MapPin, Calendar, Users } from "lucide-react";
+import { Settings, RotateCcw } from "lucide-react";
 import type { Trip } from "@shared/schema";
+import { useState, useEffect } from "react";
+import {
+  DndContext,
+  closestCenter,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  DragEndEvent,
+} from "@dnd-kit/core";
+import {
+  arrayMove,
+  SortableContext,
+  sortableKeyboardCoordinates,
+  rectSortingStrategy,
+} from "@dnd-kit/sortable";
+import {
+  TripStatisticsWidget,
+  UpcomingTripsWidget,
+  BudgetOverviewWidget,
+  QuickActionsWidget,
+  AllTripsWidget,
+  RecentActivityWidget,
+} from "@/components/dashboard-widgets";
+
+const DEFAULT_WIDGET_ORDER = [
+  "trip-statistics",
+  "upcoming-trips",
+  "quick-actions",
+  "budget-overview",
+  "recent-activity",
+  "all-trips",
+];
 
 export default function Home() {
-  const { data: trips, isLoading } = useQuery<Trip[]>({
+  const { data: trips = [], isLoading } = useQuery<Trip[]>({
     queryKey: ["/api/trips"],
   });
+
+  const [editMode, setEditMode] = useState(false);
+  const [widgetOrder, setWidgetOrder] = useState<string[]>(() => {
+    const saved = localStorage.getItem("dashboard-layout");
+    return saved ? JSON.parse(saved) : DEFAULT_WIDGET_ORDER;
+  });
+
+  const sensors = useSensors(
+    useSensor(PointerSensor),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+    })
+  );
+
+  useEffect(() => {
+    localStorage.setItem("dashboard-layout", JSON.stringify(widgetOrder));
+  }, [widgetOrder]);
+
+  function handleDragEnd(event: DragEndEvent) {
+    const { active, over } = event;
+
+    if (over && active.id !== over.id) {
+      setWidgetOrder((items) => {
+        const oldIndex = items.indexOf(active.id as string);
+        const newIndex = items.indexOf(over.id as string);
+        return arrayMove(items, oldIndex, newIndex);
+      });
+    }
+  }
+
+  function handleResetLayout() {
+    setWidgetOrder(DEFAULT_WIDGET_ORDER);
+    localStorage.setItem("dashboard-layout", JSON.stringify(DEFAULT_WIDGET_ORDER));
+  }
 
   if (isLoading) {
     return (
@@ -28,6 +93,15 @@ export default function Home() {
       </div>
     );
   }
+
+  const widgetComponents: Record<string, React.ReactNode> = {
+    "trip-statistics": <TripStatisticsWidget trips={trips} editMode={editMode} />,
+    "upcoming-trips": <UpcomingTripsWidget trips={trips} editMode={editMode} />,
+    "quick-actions": <QuickActionsWidget editMode={editMode} onNewTrip={() => {}} />,
+    "budget-overview": <BudgetOverviewWidget trips={trips} editMode={editMode} />,
+    "recent-activity": <RecentActivityWidget trips={trips} editMode={editMode} />,
+    "all-trips": <AllTripsWidget trips={trips} editMode={editMode} />,
+  };
 
   return (
     <div className="min-h-screen bg-background">
@@ -56,59 +130,60 @@ export default function Home() {
       </header>
 
       {/* Main Content */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <div className="max-w-7xl mx-auto px-6 py-8">
         <div className="flex items-center justify-between mb-8">
           <div>
-            <h2 className="text-3xl font-bold text-foreground" data-testid="page-title">My Trips</h2>
-            <p className="text-muted-foreground mt-2" data-testid="page-description">Plan and manage your travel adventures</p>
+            <h2 className="text-3xl font-bold text-foreground" data-testid="page-title">My Trips Dashboard</h2>
+            <p className="text-muted-foreground mt-2" data-testid="page-description">
+              {editMode ? "Drag widgets to customize your dashboard" : "Plan and manage your travel adventures"}
+            </p>
           </div>
-          <Button className="bg-primary text-primary-foreground hover:bg-primary/90" data-testid="button-new-trip">
-            <Plus className="w-4 h-4 mr-2" />
-            New Trip
-          </Button>
+          <div className="flex items-center gap-3">
+            {editMode && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleResetLayout}
+                data-testid="button-reset-layout"
+              >
+                <RotateCcw className="w-4 h-4 mr-2" />
+                Reset Layout
+              </Button>
+            )}
+            <Button
+              variant={editMode ? "default" : "outline"}
+              size="sm"
+              onClick={() => setEditMode(!editMode)}
+              data-testid="button-customize-dashboard"
+            >
+              <Settings className="w-4 h-4 mr-2" />
+              {editMode ? "Done" : "Customize"}
+            </Button>
+          </div>
         </div>
 
-        {/* Trip Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {trips?.map((trip) => (
-            <Link key={trip.id} href={`/trip/${trip.id}`} className="block">
-              <Card className="hover:shadow-md transition-shadow cursor-pointer border border-border" data-testid={`card-trip-${trip.id}`}>
-                <CardContent className="p-6">
-                  <div className="mb-4">
-                    <h3 className="text-xl font-semibold text-foreground mb-2" data-testid={`trip-name-${trip.id}`}>{trip.name}</h3>
-                    <div className="flex items-center text-muted-foreground text-sm mb-2">
-                      <MapPin className="w-4 h-4 mr-1" />
-                      <span data-testid={`trip-destination-${trip.id}`}>{trip.destination}</span>
-                    </div>
-                    <div className="flex items-center text-muted-foreground text-sm mb-2">
-                      <Calendar className="w-4 h-4 mr-1" />
-                      <span data-testid={`trip-dates-${trip.id}`}>{trip.startDate} - {trip.endDate}</span>
-                    </div>
-                    <div className="flex items-center text-muted-foreground text-sm">
-                      <Users className="w-4 h-4 mr-1" />
-                      <span data-testid={`trip-travelers-${trip.id}`}>{trip.travelers} traveler{trip.travelers > 1 ? 's' : ''}</span>
-                    </div>
-                  </div>
-                  <div className="border-t border-border pt-4">
-                    <div className="flex justify-between items-center">
-                      <span className="text-sm text-muted-foreground">Budget</span>
-                      <span className="font-semibold text-foreground" data-testid={`trip-budget-${trip.id}`}>${trip.totalBudget}</span>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            </Link>
-          ))}
-          
-          {/* Create New Trip Card */}
-          <Card className="border-2 border-dashed border-border hover:border-primary transition-colors cursor-pointer" data-testid="card-create-trip">
-            <CardContent className="p-6 flex flex-col items-center justify-center h-full min-h-[200px]">
-              <Plus className="w-12 h-12 text-muted-foreground mb-4" />
-              <h3 className="text-lg font-medium text-muted-foreground mb-2">Create New Trip</h3>
-              <p className="text-sm text-muted-foreground text-center">Start planning your next adventure</p>
-            </CardContent>
-          </Card>
-        </div>
+        {editMode && (
+          <div className="mb-6 p-4 bg-primary/10 border border-primary/20 rounded-lg">
+            <p className="text-sm text-foreground">
+              <strong>Edit Mode:</strong> Drag widgets by their grip handles to rearrange your dashboard. Click "Done" when finished.
+            </p>
+          </div>
+        )}
+
+        {/* Dashboard Grid with Drag and Drop */}
+        <DndContext
+          sensors={sensors}
+          collisionDetection={closestCenter}
+          onDragEnd={handleDragEnd}
+        >
+          <SortableContext items={widgetOrder} strategy={rectSortingStrategy}>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {widgetOrder.map((widgetId) => (
+                <div key={widgetId}>{widgetComponents[widgetId]}</div>
+              ))}
+            </div>
+          </SortableContext>
+        </DndContext>
       </div>
     </div>
   );
