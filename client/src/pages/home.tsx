@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Settings, RotateCcw } from "lucide-react";
 import type { Trip } from "@shared/schema";
 import { useState, useEffect } from "react";
+import { Link } from "wouter";
 import {
   DndContext,
   closestCenter,
@@ -81,7 +82,9 @@ export default function Home() {
         <header className="bg-card border-b border-border sticky top-0 z-50">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="flex justify-between items-center h-16">
-              <h1 className="text-2xl font-bold text-primary">TripBudget</h1>
+              <Link href="/">
+                <h1 className="text-2xl font-bold text-primary cursor-pointer hover:opacity-80 transition-opacity">TripBudget</h1>
+              </Link>
             </div>
           </div>
         </header>
@@ -110,9 +113,11 @@ export default function Home() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-16">
             <div className="flex items-center">
-              <h1 className="text-2xl font-bold bg-gradient-to-r from-blue-600 via-purple-600 to-pink-600 bg-clip-text text-transparent" data-testid="logo">
-                TripBudget
-              </h1>
+              <Link href="/">
+                <h1 className="text-2xl font-bold bg-gradient-to-r from-blue-600 via-purple-600 to-pink-600 bg-clip-text text-transparent cursor-pointer hover:opacity-80 transition-opacity" data-testid="logo">
+                  TripBudget
+                </h1>
+              </Link>
               <nav className="hidden md:ml-10 md:flex space-x-8">
                 <a href="#" className="relative text-foreground hover:text-primary px-3 py-2 text-sm font-medium transition-colors group" data-testid="nav-trips">
                   My Trips

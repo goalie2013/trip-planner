@@ -1,4 +1,4 @@
-import { useParams } from "wouter";
+import { useParams, Link } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import TripHeader from "@/components/trip-header";
 import BudgetTracker from "@/components/budget-tracker";
@@ -24,7 +24,9 @@ export default function TripDetail() {
         <header className="bg-card border-b border-border sticky top-0 z-50">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="flex justify-between items-center h-16">
-              <h1 className="text-2xl font-bold text-primary">TripBudget</h1>
+              <Link href="/">
+                <h1 className="text-2xl font-bold text-primary cursor-pointer hover:opacity-80 transition-opacity">TripBudget</h1>
+              </Link>
             </div>
           </div>
         </header>
@@ -43,7 +45,9 @@ export default function TripDetail() {
         <header className="bg-card border-b border-border sticky top-0 z-50">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="flex justify-between items-center h-16">
-              <h1 className="text-2xl font-bold text-primary">TripBudget</h1>
+              <Link href="/">
+                <h1 className="text-2xl font-bold text-primary cursor-pointer hover:opacity-80 transition-opacity">TripBudget</h1>
+              </Link>
             </div>
           </div>
         </header>
@@ -64,7 +68,9 @@ export default function TripDetail() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-16">
             <div className="flex items-center">
-              <h1 className="text-2xl font-bold text-primary" data-testid="logo">TripBudget</h1>
+              <Link href="/">
+                <h1 className="text-2xl font-bold text-primary cursor-pointer hover:opacity-80 transition-opacity" data-testid="logo">TripBudget</h1>
+              </Link>
               <nav className="hidden md:ml-10 md:flex space-x-8">
                 <a href="#" className="text-foreground hover:text-primary px-3 py-2 text-sm font-medium transition-colors" data-testid="nav-trips">My Trips</a>
                 <a href="#" className="text-muted-foreground hover:text-primary px-3 py-2 text-sm font-medium transition-colors" data-testid="nav-discover">Discover</a>

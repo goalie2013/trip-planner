@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { MapPin, Plus, Clock } from "lucide-react";
+import { MapPin, Plus, Clock, X } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import type { Activity } from "@shared/schema";
@@ -192,9 +192,20 @@ export default function Attractions({ tripId }: AttractionsProps) {
           {activities.map((activity) => (
             <div 
               key={activity.id}
-              className={`border rounded-lg overflow-hidden hover:border-primary transition-colors ${activity.added ? 'border-primary bg-primary/5' : 'border-border'}`}
+              className={`border rounded-lg overflow-hidden hover:border-primary transition-colors relative ${activity.added ? 'border-primary bg-primary/5' : 'border-border'}`}
               data-testid={`activity-${activity.id}`}
             >
+              {activity.added && (
+                <button
+                  onClick={() => toggleActivityMutation.mutate(activity.id)}
+                  disabled={toggleActivityMutation.isPending}
+                  className="absolute top-2 right-2 z-10 bg-destructive/90 hover:bg-destructive text-destructive-foreground rounded-full p-1 transition-colors shadow-md"
+                  data-testid={`button-remove-activity-${activity.id}`}
+                  title="Remove from trip"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              )}
               {activity.imageUrl && (
                 <img 
                   src={activity.imageUrl} 
@@ -219,15 +230,17 @@ export default function Attractions({ tripId }: AttractionsProps) {
                     <span className="font-bold text-foreground" data-testid={`activity-price-${activity.id}`}>
                       ${parseFloat(activity.price).toLocaleString()}
                     </span>
-                    <Button 
-                      className={`${activity.added ? 'bg-secondary text-secondary-foreground' : 'bg-accent text-accent-foreground'}`}
-                      size="sm"
-                      onClick={() => toggleActivityMutation.mutate(activity.id)}
-                      disabled={toggleActivityMutation.isPending}
-                      data-testid={`button-toggle-activity-${activity.id}`}
-                    >
-                      {activity.added ? 'Added' : 'Add'}
-                    </Button>
+                    {!activity.added && (
+                      <Button 
+                        className="bg-accent text-accent-foreground"
+                        size="sm"
+                        onClick={() => toggleActivityMutation.mutate(activity.id)}
+                        disabled={toggleActivityMutation.isPending}
+                        data-testid={`button-toggle-activity-${activity.id}`}
+                      >
+                        Add
+                      </Button>
+                    )}
                   </div>
                 </div>
               </div>
